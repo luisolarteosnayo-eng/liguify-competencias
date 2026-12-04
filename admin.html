@@ -67,6 +67,7 @@ tailwind.config={theme:{extend:{
       <div class="flex gap-2">        <button onclick="modalReclamosMarca()" title="Reclamos de TODOS los torneos de la marca, filtrados por activos" class="relative bg-white border border-line font-bold px-4 py-2 rounded-xl text-sm hover:bg-paper">⚖ RECLAMOS<span id="bdg-reclamos" class="hidden absolute -top-2 -right-2 bg-brand-500 text-white text-[10px] font-bold rounded-full min-w-[20px] h-5 px-1 items-center justify-center shadow"></span></button>
         <button onclick="modalDuplicados()" id="btn-duplicados" class="bg-white border border-line font-bold px-4 py-2 rounded-xl text-sm hover:bg-paper" title="Jugadores con el mismo documento en más de un equipo de la marca">🔎 DUPLICADOS</button>
         <button onclick="modalConsultaJugador()" class="bg-white border border-line font-bold px-4 py-2 rounded-xl text-sm hover:bg-paper" title="Busca un jugador por DNI o nombre y mira en qué equipos de la marca está inscrito">🪪 CONSULTA JUGADOR</button>
+        <button onclick="actualizarRankingMarca()" class="bg-white border border-line font-bold px-4 py-2 rounded-xl text-sm hover:bg-paper" title="Recalcula el ranking de jugadores ahora: corre en segundo plano (~15 min) y el público sigue viendo el ranking mientras tanto">🏅 ACTUALIZAR RANKING</button>
         <button onclick="modalNuevoTorneo()" id="btn-nuevo-torneo" class="hidden bg-brand-500 text-white font-bold px-4 py-2 rounded-xl text-sm hover:bg-brand-600">+ NUEVO TORNEO</button>
       </div>
     </div>
@@ -1632,6 +1633,14 @@ async function aplicarProgramacion(dia){
 }
 /* 🪪 CONSULTA DE JUGADOR: busca por DNI o nombre y muestra en qué equipos de
    la marca está inscrito (con participación real) y sus roles de comando técnico. */
+/* 🏅 ACTUALIZAR RANKING: programa el recálculo en segundo plano (pg_cron,
+   refresh CONCURRENTLY) — el público sigue viendo el ranking mientras tanto */
+async function actualizarRankingMarca(){
+  if(!confirm('¿Actualizar el ranking de jugadores ahora?\n\nEl recálculo corre en segundo plano y tarda unos 15 minutos. El público sigue viendo el ranking actual mientras tanto; al terminar aparecen los puntajes nuevos.'))return;
+  const r=await sb.rpc('solicitar_actualizar_ranking');
+  if(r.error){toast(errNegocio(r.error));return;}
+  toast('🏅 '+(r.data||'Actualización del ranking en marcha'));
+}
 function modalConsultaJugador(){
   abrirModal(`<div class="flex items-center justify-between mb-1"><h3 class="font-display text-2xl tracking-wide">🪪 CONSULTA DE JUGADOR</h3><button onclick="cerrarModal()" class="text-ink-400 text-xl">✕</button></div>
     <p class="text-xs text-ink-400 mb-3">Busca por DNI o por nombre y mira en qué equipos está o estuvo inscrito (todas tus marcas).</p>
