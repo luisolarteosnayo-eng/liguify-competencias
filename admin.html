@@ -2909,15 +2909,17 @@ async function reactivarEquipo(eqId){
   toast(`${nomEq(EQUIPOS[eqId])} REACTIVADO — vuelve a su zona, tabla y fixture`);
   await renderEquipos(); await renderTabla();
 }
+let NE_SEL=null;   // club elegido en NUEVO EQUIPO: id existente o '__new__'
 function modalEquipo(){
+  NE_SEL=null;
   abrirModal(`<div class="flex items-center justify-between mb-1"><h3 class="font-display text-2xl tracking-wide">NUEVO EQUIPO</h3><button onclick="cerrarModal()" class="text-ink-400 text-xl">✕</button></div>
     <p class="text-xs text-ink-400 mb-4">El club es único por marca (constraint real). El nombre del equipo es libre.</p>
-    <label class="block text-sm mb-3"><span class="text-ink-400 font-semibold text-xs">Club</span>
-      <select id="ne-club" onchange="$('ne-nuevo').classList.toggle('hidden',this.value!=='__new__')" class="w-full border-b border-line py-1.5 font-semibold bg-transparent">
-        <option value="__new__">➕ Crear club nuevo</option>
-        ${Object.values(CLUBES).map(c=>`<option value="${c.id}">${c.nombre}</option>`).join('')}
-      </select></label>
-    <div id="ne-nuevo" class="grid grid-cols-2 gap-3 text-sm mb-3 bg-paper border border-line rounded-xl p-3">
+    <label class="block text-sm mb-1 relative"><span class="text-ink-400 font-semibold text-xs">Club</span>
+      <input id="ne-busca" autocomplete="off" placeholder="Escribe para buscar el club…" oninput="neFiltra()" onfocus="neFiltra()" class="w-full border-b border-line py-1.5 font-semibold bg-transparent"/>
+      <div id="ne-lista" class="hidden absolute left-0 right-0 top-full z-20 bg-white border border-line rounded-xl shadow-lg max-h-56 overflow-y-auto"></div>
+    </label>
+    <p id="ne-sel" class="hidden text-[11px] font-bold text-emerald-600 mb-3">✔ Club existente seleccionado — el equipo se creará para este club</p>
+    <div id="ne-nuevo" class="hidden grid grid-cols-2 gap-3 text-sm mb-3 bg-paper border border-line rounded-xl p-3">
       <label><span class="text-ink-400 font-semibold text-xs">Nombre del club</span><input id="ne-cn" class="w-full border-b border-line py-1.5 font-semibold bg-transparent"/></label>
       <label><span class="text-ink-400 font-semibold text-xs">Color</span><input id="ne-cc" type="color" value="#0d9488" class="w-full h-9 border border-line rounded-lg bg-white"/></label>
       <label class="col-span-2"><span class="text-ink-400 font-semibold text-xs">Escudo del club (opcional)</span><input id="ne-esc" type="file" accept="image/*" class="w-full text-xs mt-1"/></label>
@@ -2929,8 +2931,33 @@ function modalEquipo(){
     </div>
     <button onclick="crearEquipo()" class="w-full bg-brand-500 text-white font-bold py-2.5 rounded-xl mt-4 hover:bg-brand-600">CREAR EQUIPO</button>`);
 }
+/* 🔎 Buscador de club: lista alfabética filtrada al escribir; si no está,
+   la opción «Crear club nuevo» abre el bloque de alta con el texto prellenado */
+function neFiltra(){
+  NE_SEL=null; $('ne-sel').classList.add('hidden'); $('ne-nuevo').classList.add('hidden');
+  const esc=t=>String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  const q=($('ne-busca').value||'').trim().toLowerCase();
+  const all=Object.values(CLUBES).sort((a,b)=>(a.nombre||'').localeCompare(b.nombre||''));
+  const m=q?all.filter(c=>(c.nombre||'').toLowerCase().includes(q)):all;
+  $('ne-lista').innerHTML=
+    m.slice(0,40).map(c=>`<button type="button" onclick='neElige("${c.id}")' class="w-full text-left px-3 py-2 text-sm font-semibold hover:bg-paper border-b border-line">${esc(c.nombre)}</button>`).join('')
+    +(m.length?'':'<p class="px-3 py-2 text-xs text-ink-400 border-b border-line">No hay clubes con ese nombre en la marca.</p>')
+    +`<button type="button" onclick="neNuevo()" class="w-full text-left px-3 py-2 text-sm font-bold text-brand-600 hover:bg-paper">➕ Crear club nuevo${q?` «${esc($('ne-busca').value.trim())}»`:''}</button>`;
+  $('ne-lista').classList.remove('hidden');
+}
+function neElige(id){
+  NE_SEL=id; $('ne-busca').value=(CLUBES[id]||{}).nombre||'';
+  $('ne-lista').classList.add('hidden'); $('ne-nuevo').classList.add('hidden'); $('ne-sel').classList.remove('hidden');
+}
+function neNuevo(){
+  NE_SEL='__new__';
+  $('ne-lista').classList.add('hidden'); $('ne-sel').classList.add('hidden');
+  $('ne-nuevo').classList.remove('hidden');
+  $('ne-cn').value=$('ne-busca').value.trim(); $('ne-cn').focus();
+}
 async function crearEquipo(){
-  let clubId=$('ne-club').value;
+  let clubId=NE_SEL;
+  if(!clubId){toast('Busca y elige un club de la lista, o usa «➕ Crear club nuevo»');return;}
   if(clubId==='__new__'){
     const cn=$('ne-cn').value.trim(); if(!cn){toast('Ingresa el nombre del club');return;}
     const ins=await sb.from('club').insert({marca_id:MARCA.id,nombre:cn,color:$('ne-cc').value}).select().single();
