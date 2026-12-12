@@ -865,8 +865,8 @@ function modalTorneo(t){
       ${campo('tc-wop','Puntos perdido sin jugar',t.puntos_perdido_walkover,'number')}
     </div>
     <p class="font-bold text-ink-500 uppercase tracking-wider text-[10px] mb-1">Tabla</p>
-    ${campo('tc-orden','Orden de tabla (columnas + desempate): PJ, PUNTOS, DIF_GOL, GF, GC y DISC (si la puntuación disciplinaria está activa)',(t.orden_tabla||[]).join(', '))}
-    <div class="mb-3 mt-1">${toggleC('tc-tg','Mostrar tabla general',t.mostrar_tabla_general)}${toggleC('tc-exc','Mostrar excepciones por edad',t.mostrar_excepciones_edad)}${toggleC('tc-disc','⚖ APLICA PUNTUACIÓN DISCIPLINARIA (DISC) — en cada partido podrás asignar puntos de sanción (-1, -2…) por equipo; la tabla muestra la columna DISC y puedes usarla en el orden de tabla como criterio',t.disc_activa)}</div>
+    ${campo('tc-orden','Orden de tabla (columnas + desempate)',(t.orden_tabla||[]).join(', '))}
+    <div class="mb-3 mt-1">${toggleC('tc-tg','Mostrar tabla general',t.mostrar_tabla_general)}${toggleC('tc-exc','Mostrar excepciones por edad',t.mostrar_excepciones_edad)}</div>
     <p class="font-bold text-ink-500 uppercase tracking-wider text-[10px] mb-1">Disciplina · LBF · Delegados</p>
     <div class="grid grid-cols-2 gap-3 mb-2">
       ${campo('tc-ama','Amarillas para suspensión (vacío = sin)',t.amarillas_suspension)}
@@ -909,7 +909,6 @@ async function guardarTorneo(id){
       sumar_puntos_walkover:$('tc-wo').checked, goles_ganado_walkover:+$('tc-wog').value, puntos_perdido_walkover:+$('tc-wop').value,
       orden_tabla:orden.length?orden:['PJ','PUNTOS','DIF_GOL','GF','GC'],
       mostrar_tabla_general:$('tc-tg').checked, mostrar_excepciones_edad:$('tc-exc').checked,
-      disc_activa:$('tc-disc')?$('tc-disc').checked:false,
       amarillas_suspension:$('tc-ama').value?+$('tc-ama').value:null, fecha_limite_amarillas:$('tc-amaf').value||null,
       lbf_max_jugadores:+$('tc-lbf').value||30, ct_max_personas:+$('tc-ct').value||5,
       duracion_partido:+$('tc-dur').value||90,
@@ -6455,12 +6454,6 @@ async function modalResultado(m){
         <input id="rs-pv" type="number" min="0" value="${m.penales_visita??0}" class="w-12 border border-line rounded-lg text-center py-1 font-bold"/>
       </span>
     </div>
-    ${TORNEO&&TORNEO.disc_activa?`<div class="flex items-center justify-center gap-2.5 text-sm font-semibold mb-3 bg-amber-50 border border-amber-200 rounded-xl py-2 px-3 flex-wrap">
-      <span class="text-[10px] font-bold text-amber-700 uppercase tracking-wider" title="Puntos de sanción disciplinaria del partido por equipo (ej. -1, -2). Suman a la columna DISC de la tabla de posiciones; NO modifican el PTS.">⚖ Sanción disciplinaria (pts)</span>
-      <input id="rs-dl" type="number" max="0" step="1" value="${m.disc_local??0}" title="Sanción del LOCAL en este partido (0 o negativo)" class="w-14 border border-amber-300 bg-white rounded-lg text-center py-1 font-bold"/>
-      <span class="text-ink-400">·</span>
-      <input id="rs-dv" type="number" max="0" step="1" value="${m.disc_visita??0}" title="Sanción de la VISITA en este partido (0 o negativo)" class="w-14 border border-amber-300 bg-white rounded-lg text-center py-1 font-bold"/>
-    </div>`:''}
     ${m.video_url?`<p class="text-[11px] text-ink-400 mb-3">📺 Este partido tiene video cargado. Se edita con el botón 📺 de la fila del partido (no desde aquí).</p>`:''}
     ${RS_INS.length?`<div class="border-t border-line pt-2 mb-3">
       <p class="font-bold text-ink-500 uppercase tracking-wider text-[10px] mb-2">Estadísticas por jugador (opcional)</p>
@@ -6490,8 +6483,7 @@ async function guardarResultado(id){
   if($('rs-e').value==='programado'){
     if(!confirm('El partido volverá a PROGRAMADO.\n\nSe borran: marcador, penales, figura, el enlace de video y las estadísticas por jugador de este partido (goles, tarjetas, minutos y asistencias). La tabla se recalcula.\n\n¿Continuar?'))return;
     const {error}=await sb.from('partido').update({goles_local:null,goles_visita:null,estado:'programado',
-      penales:false,penales_local:null,penales_visita:null,figura_inscripcion_id:null,video_url:null,
-      disc_local:0,disc_visita:0}).eq('id',id);
+      penales:false,penales_local:null,penales_visita:null,figura_inscripcion_id:null,video_url:null}).eq('id',id);
     if(error){toast(errNegocio(error));return;}
     const pl=await sb.from('planilla_partido').update({jugo:false,goles:0,amarillas:0,rojas:0,minutos:0,asistencias:0}).eq('partido_id',id);
     try{await sb.from('planilla_ct').delete().eq('partido_id',id);}catch(_){}   // tarjetas del CT también se anulan
@@ -6528,8 +6520,6 @@ async function guardarResultado(id){
     if(vid&&!/^https?:\/\//i.test(vid)) vid='https://'+vid;
     upd.video_url=vid;
   }
-  // ⚖ sanción disciplinaria del partido (solo torneos con DISC activo); 0 o negativo
-  if($('rs-dl')){ upd.disc_local=Math.min(0,+$('rs-dl').value||0); upd.disc_visita=Math.min(0,+$('rs-dv').value||0); }
   const {error}=await sb.from('partido').update(upd).eq('id',id);
   if(error){toast(errNegocio(error));return;}
   if(cambios.length){
@@ -6913,13 +6903,12 @@ async function renderTabla(){
     const rows=data.filter(r=>r.zona===z).sort(orden); TZ_DATA[z]=rows;
     return `<div class="bg-white rounded-2xl border border-line mb-4 overflow-x-auto">
       <div class="px-4 py-3 border-b border-line flex items-center justify-between"><span class="font-display text-xl tracking-wide">ZONA ${z}</span><span class="flex items-center gap-2"><span class="text-[9px] text-emerald-600 font-bold uppercase">⟳ calculada por Postgres</span><button onclick="compartirTablaZona('${z}')" title="Descargar imagen de esta tabla para redes" class="text-[10px] font-bold text-ink-500 border border-line rounded-lg px-2.5 py-1.5 hover:bg-paper">🖼 COMPARTIR</button></span></div>
-      <table class="w-full min-w-[440px]"><thead><tr class="text-[10px] uppercase text-ink-400 border-b border-line"><th class="py-2 w-8"></th><th class="text-left">Equipo</th><th class="w-9">PJ</th><th class="w-9">DG</th>${TORNEO.disc_activa?'<th class="w-10" title="Sanción disciplinaria acumulada (puntos asignados por partido)">DISC</th>':''}<th class="w-10">PTS</th></tr></thead>
+      <table class="w-full min-w-[440px]"><thead><tr class="text-[10px] uppercase text-ink-400 border-b border-line"><th class="py-2 w-8"></th><th class="text-left">Equipo</th><th class="w-9">PJ</th><th class="w-9">DG</th><th class="w-10">PTS</th></tr></thead>
       <tbody>${rows.map((r,i)=>`<tr class="border-b border-line last:border-0">
         <td class="py-2 pl-2 text-ink-400 font-bold text-center">${i+1}</td>
         <td class="font-semibold text-sm">${EQUIPOS[r.equipo_id]?badgeEq(EQUIPOS[r.equipo_id],5):''} ${r.equipo}${ajChip(r)}</td>
         <td class="text-center text-sm text-ink-400">${r.pj}</td>
         <td class="text-center text-sm font-semibold ${r.dg>0?'text-emerald-600':r.dg<0?'text-brand-600':'text-ink-400'}">${r.dg>0?'+':''}${r.dg}</td>
-        ${TORNEO.disc_activa?`<td class="text-center text-sm font-semibold ${(r.disc||0)<0?'text-brand-600':'text-ink-400'}">${r.disc||0}</td>`:''}
         <td class="text-center font-extrabold">${r.pts}</td></tr>`).join('')}</tbody></table></div>`;
   }).join('')+golHTML+rkHTML;
 }

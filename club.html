@@ -2008,14 +2008,12 @@ async function renderTablaEq(pre){
   const {data,error}=tabQ;
   if(error){$('tab-tabla').innerHTML='';return;}
   const zonas=[...new Set((data||[]).map(r=>r.zona))].sort();
-  // ⚖ DISC: el torneo usa sanción disciplinaria → columna extra en la tabla
-  const hayDisc=(data||[]).some(r=>(r.disc||0)!==0);
   const tablaHTML=zonas.map(z=>{
     const rows=(data||[]).filter(r=>r.zona===z).sort((a,b)=>b.pts-a.pts||b.dg-a.dg||b.gf-a.gf);
     if(!rows.some(r=>r.equipo_id===EQ.equipo_id)&&zonas.length>1) return '';
     return `<div class="bg-white rounded-2xl border border-line mb-4 overflow-x-auto">
       <div class="px-4 py-3 border-b border-line font-display text-xl tracking-wide">ZONA ${z}</div>
-      <table class="w-full min-w-[440px]"><thead><tr class="text-[10px] uppercase text-ink-400 border-b border-line"><th class="py-2 w-8"></th><th class="text-left">Equipo</th><th class="w-9">PJ</th><th class="w-10">PTS</th><th class="w-9">DG</th><th class="w-9">GF</th><th class="w-9">GC</th>${hayDisc?'<th class="w-10" title="Sanción disciplinaria acumulada (puntos asignados por partido)">DISC</th>':''}</tr></thead>
+      <table class="w-full min-w-[440px]"><thead><tr class="text-[10px] uppercase text-ink-400 border-b border-line"><th class="py-2 w-8"></th><th class="text-left">Equipo</th><th class="w-9">PJ</th><th class="w-10">PTS</th><th class="w-9">DG</th><th class="w-9">GF</th><th class="w-9">GC</th></tr></thead>
       <tbody>${rows.map((r,i)=>`<tr class="border-b border-line last:border-0 ${r.equipo_id===EQ.equipo_id?'bg-amber-50/70 font-bold':''}">
         <td class="py-2 pl-2 text-ink-400 font-bold text-center">${i+1}</td>
         <td class="font-semibold text-sm">${r.equipo}${r.ajuste?` <span class="text-[9px] font-bold ${r.ajuste<0?'bg-brand-100 text-brand-600':'bg-emerald-100 text-emerald-700'} rounded px-1 py-0.5" title="Sanción/ajuste de la organización: ${r.ajuste>0?'+':''}${r.ajuste} pts, ya incluidos en el PTS">${r.ajuste>0?'+':''}${r.ajuste}</span>`:''}${r.equipo_id===EQ.equipo_id?' <span class="text-[9px] font-bold bg-ink-900 text-white rounded px-1.5 py-0.5">TU EQUIPO</span>':''}</td>
@@ -2023,7 +2021,7 @@ async function renderTablaEq(pre){
         <td class="text-center font-extrabold">${r.pts}</td>
         <td class="text-center text-sm font-semibold ${r.dg>0?'text-emerald-600':r.dg<0?'text-brand-600':'text-ink-400'}">${r.dg>0?'+':''}${r.dg}</td>
         <td class="text-center text-sm text-ink-400">${r.gf}</td>
-        <td class="text-center text-sm text-ink-400">${r.gc}</td>${hayDisc?`<td class="text-center text-sm font-semibold ${(r.disc||0)<0?'text-brand-600':'text-ink-400'}">${r.disc||0}</td>`:''}</tr>`).join('')}</tbody></table></div>`;
+        <td class="text-center text-sm text-ink-400">${r.gc}</td></tr>`).join('')}</tbody></table></div>`;
   }).join('')||'<p class="text-ink-400 text-sm bg-white border border-line rounded-2xl p-6 text-center mb-4">Tu equipo aún no está asignado a una zona.</p>';
   // Orden de la pestaña: RESULTADOS (partidos jugados) · TABLA DE POSICIONES · ESTADÍSTICAS DEL TORNEO · GOLEADORES · RENDIMIENTO DEL CLUB
   $('tab-tabla').innerHTML=RESULTADOS_HTML+tablaHTML+(STATS_HTML?STATS_HTML.replace('rounded-2xl overflow-hidden mt-4','rounded-2xl overflow-hidden mb-4'):'')+golHTML+rkHTML+`<div id="rend-club-eq" class="mt-4"><p class="text-xs text-ink-400 py-4 text-center">Calculando el rendimiento del club…</p></div>`;
