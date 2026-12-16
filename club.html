@@ -564,7 +564,7 @@ function renderHubLista(){
         <span class="font-display text-2xl tracking-wide">${t.torneo.toUpperCase()}</span>
         <span class="text-xs text-white/50">${t.marca}${t.torneo_estado==='finalizado'?' · FINALIZADO':''}</span>
         <button onclick='modalDescargarProgramacion("${t.torneo_id}",${JSON.stringify(t.torneo).replace(/'/g,"&#39;")})' title="PDF de la programación de una fecha: agrupada por categoría y ordenada por hora" class="ml-auto bg-white/10 border border-white/20 text-white text-[10px] font-bold px-3 py-1.5 rounded-xl hover:bg-white/20">🖨 PROGRAMACIÓN</button>
-        <button onclick='modalReclamos("${t.torneo_id}")' title="Reclamos sobre partidos de la última fecha jugada" class="bg-white/10 border border-white/20 text-white text-[10px] font-bold px-3 py-1.5 rounded-xl hover:bg-white/20">⚖ RECLAMOS</button>
+        <button onclick='modalReclamos("${t.torneo_id}")' title="Reclamos sobre partidos jugados recientes (dentro del plazo del torneo)" class="bg-white/10 border border-white/20 text-white text-[10px] font-bold px-3 py-1.5 rounded-xl hover:bg-white/20">⚖ RECLAMOS</button>
         ${soyCoord?`<button onclick='modalSubcoordinador("${t.torneo_id}")' class="bg-white/10 border border-white/20 text-white text-[10px] font-bold px-3 py-1.5 rounded-xl hover:bg-white/20">➕ SUB-COORDINADOR</button>`:''}
       </div>
       <div class="space-y-2">${grupo.map(m=>`
@@ -1757,7 +1757,7 @@ async function modalReclamos(tid){
   const {data:lista,error}=await sb.rpc('mis_reclamos',{p_torneo:tid});
   if(error){toast(errNegocio(error));return;}
   abrirModal(`<div class="flex items-center justify-between mb-1"><h3 class="font-display text-2xl tracking-wide">⚖ RECLAMOS</h3><button onclick="cerrarModal()" class="text-ink-400 text-xl">✕</button></div>
-    <p class="text-xs text-ink-400 mb-3">Los reclamos se presentan sobre partidos <b>jugados de la última fecha</b> jugada o en juego. Elige tu equipo y el partido.</p>
+    <p class="text-xs text-ink-400 mb-3">Los reclamos se presentan sobre partidos <b>jugados o en juego dentro del plazo del torneo</b> (días después de jugado el partido). Elige tu equipo y el partido.</p>
     <div class="flex gap-2 mb-4">
       <select id="rc-eq" class="flex-1 border border-line rounded-xl px-3 py-2 text-sm font-semibold bg-white">
         ${eqs.map(e=>`<option value="${e.id}">${e.nombre} · ${e.cat}</option>`).join('')}
@@ -1778,12 +1778,12 @@ async function nuevoReclamo(tid){
   if(!eq){toast('⚠ Elige tu equipo');return;}
   const {data:pms,error}=await sb.rpc('partidos_reclamables',{p_equipo:eq});
   if(error){toast(errNegocio(error));return;}
-  if(!(pms||[]).length){toast('⚠ Tu equipo no tiene partidos jugados en la última fecha de su categoría');return;}
+  if(!(pms||[]).length){toast('⚠ Tu equipo no tiene partidos jugados dentro del plazo de reclamo del torneo');return;}
   abrirModal(`<div class="flex items-center justify-between mb-1"><h3 class="font-display text-2xl tracking-wide">⚖ ELIGE EL PARTIDO</h3><button onclick="cerrarModal()" class="text-ink-400 text-xl">✕</button></div>
-    <p class="text-xs text-ink-400 mb-3">Partidos de tu equipo en la <b>última fecha jugada</b> (Fecha ${pms[0].fecha_numero}):</p>
+    <p class="text-xs text-ink-400 mb-3">Partidos de tu equipo <b>jugados dentro del plazo de reclamo</b> del torneo:</p>
     ${pms.map(p=>`<button onclick="crearReclamo('${p.partido_id}','${eq}')" class="w-full bg-white border border-line rounded-xl px-4 py-3 mb-2 text-left hover:border-brand-500/40 hover:bg-paper">
       <span class="font-bold text-sm">${p.local} <span class="font-display">${p.gl??'–'} : ${p.gv??'–'}</span> ${p.visita}</span>
-      <span class="block text-[11px] text-ink-500">${p.dia||''} ${p.hora?String(p.hora).slice(0,5):''} · ${p.estado}</span>
+      <span class="block text-[11px] text-ink-500">${p.fecha_numero?'Fecha '+p.fecha_numero+' · ':''}${p.dia||''} ${p.hora?String(p.hora).slice(0,5):''} · ${p.estado}</span>
     </button>`).join('')}`);
 }
 async function crearReclamo(pid,eq){

@@ -876,6 +876,7 @@ function modalTorneo(t){
       ${campo('tc-dur','Duración del partido por defecto (min) — cada categoría puede fijar la suya',t.duracion_partido??90,'number')}
       ${campo('tc-flim','Fecha límite carga equipo',t.fecha_limite_carga_equipo,'date')}
       ${campo('tc-grupo','Grupo de exclusión de jugadores — torneos con el MISMO texto se validan entre sí: quien ya jugó en uno no puede inscribirse en otro equipo del grupo',t.grupo_exclusion)}
+      ${campo('tc-recl-dias','Días de ventana para reclamos — un equipo puede reclamar hasta N días después de jugado el partido',t.reclamo_dias_ventana??3,'number')}
     </div>
     ${toggleC('tc-clbf','Cargar jugadores en LBF',t.cargar_lbf)}
     ${toggleC('tc-scan','Crear jugadores solo con scan de DNI',t.scan_dni_obligatorio)}
@@ -914,6 +915,7 @@ async function guardarTorneo(id){
       duracion_partido:+$('tc-dur').value||90,
       fecha_limite_carga_equipo:$('tc-flim').value||null,
       grupo_exclusion:($('tc-grupo')&&$('tc-grupo').value.trim())||null,
+      reclamo_dias_ventana:$('tc-recl-dias')?Math.max(0,+$('tc-recl-dias').value||3):3,
       cargar_lbf:$('tc-clbf').checked, scan_dni_obligatorio:$('tc-scan').checked,
       permitir_delegados:$('tc-del').checked, permitir_modificacion_equipo:$('tc-modif').checked,
       requiere_autorizacion:$('tc-aut').checked,
