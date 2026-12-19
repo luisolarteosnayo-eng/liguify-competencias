@@ -10,6 +10,7 @@
     { "source": "/verificar", "destination": "/verificar.html" },
     { "source": "/jugador", "destination": "/jugador.html" },
     { "source": "/jugador/:token", "destination": "/api/jugador?token=:token" },
+    { "source": "/academias", "destination": "https://liguify-academias.vercel.app/landings/directorio.html" },
     { "source": "/talesacademy", "destination": "https://liguify-academias.vercel.app/landings/index.html?a=talesacademy" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
